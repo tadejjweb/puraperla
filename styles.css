@@ -164,6 +164,88 @@ body {
   background-color: #f1eee9;
 }
 
+.product-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.product-card {
+  padding: 16px;
+  background-color: #faf8f5;
+  border: 1px solid #e7e1d8;
+  border-radius: 10px;
+}
+
+.product-card h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  color: #2c4a3e;
+}
+
+.product-card .product-collection {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  color: #6b655e;
+}
+
+.product-card .product-price {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #2b2a29;
+}
+
+.product-card .out-of-stock {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b42318;
+  background-color: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 6px;
+}
+
+.product-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  color: #2c4a3e;
+  background-color: #ffffff;
+  border: 1px solid #2c4a3e;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.product-link:hover {
+  background-color: #f1eee9;
+}
+
+.card .missing-note {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  color: #5c4310;
+  background-color: #fef9ec;
+  border: 1px solid #f2dfb1;
+  border-radius: 8px;
+}
+
+.card .disclaimer {
+  margin: 0 0 18px;
+  padding-top: 14px;
+  font-size: 0.85rem;
+  color: #6b655e;
+  border-top: 1px solid #e7e1d8;
+}
+
 .site-footer {
   padding: 16px;
   text-align: center;

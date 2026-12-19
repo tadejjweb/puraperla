@@ -202,34 +202,128 @@ function getFlags(answers) {
   };
 }
 
-// Logs the collected answers and flags, and shows a temporary result screen.
-function showResult(userAnswers) {
-  console.log(userAnswers);
-  console.log(getFlags(userAnswers));
+// Turns a routine set into { id, products, missing } with full product objects.
+function formatRoutine(routineSet) {
+  const products = routineSet.products.map((productId) =>
+    PRODUCTS.find((product) => product.id === productId)
+  );
 
+  return {
+    id: routineSet.id || "basic",
+    products: products,
+    missing: routineSet.missing || []
+  };
+}
+
+// Picks the matching routine set for the customer's answers, or Basic routine.
+function getRoutine(answers) {
+  if (answers.skinType === "normal") {
+    return formatRoutine(BASIC_ROUTINE);
+  }
+
+  const flags = getFlags(answers);
+
+  const matchedSet = ROUTINE_SETS.find((set) => {
+    const hasAllNeeds = set.needs.every((flag) => flags[flag]);
+    const hasForbidden = set.mustNot.some((flag) => flags[flag]);
+    return hasAllNeeds && !hasForbidden;
+  });
+
+  const chosenSet = matchedSet || BASIC_ROUTINE;
+  return formatRoutine(chosenSet);
+}
+
+// Builds one product card with name, collection, price, stock status, and shop link.
+function createProductCard(product) {
+  const card = document.createElement("article");
+  card.className = "product-card";
+
+  const name = document.createElement("h3");
+  name.textContent = product.name;
+  card.appendChild(name);
+
+  const collection = document.createElement("p");
+  collection.className = "product-collection";
+  collection.textContent = `Колекција: ${product.collection}`;
+  card.appendChild(collection);
+
+  const price = document.createElement("p");
+  price.className = "product-price";
+  price.textContent = `Ориентациона цена: ${product.price} ден`;
+  card.appendChild(price);
+
+  if (!product.inStock) {
+    const stockLabel = document.createElement("p");
+    stockLabel.className = "out-of-stock";
+    stockLabel.textContent = "Моментално нема на залиха";
+    card.appendChild(stockLabel);
+  }
+
+  const link = document.createElement("a");
+  link.className = "product-link";
+  link.href = product.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "Види на puraperla.mk";
+  card.appendChild(link);
+
+  return card;
+}
+
+// Clears saved answers and returns to the welcome screen.
+function restartQuiz() {
+  answers = {};
+  currentIndex = 0;
+  start();
+}
+
+// Shows the recommended routine, missing items note, disclaimer, and Start again button.
+function showResult(answers) {
+  const routine = getRoutine(answers);
   const app = document.getElementById("app");
   app.textContent = "";
 
   const section = document.createElement("section");
-  section.className = "card";
+  section.className = "card result-card";
 
   const heading = document.createElement("h2");
-  heading.textContent = "Вашите одговори се подготвени";
+  heading.textContent = "Вашата предложена рутина";
+  section.appendChild(heading);
 
-  const note = document.createElement("p");
-  note.textContent = "Отворете ја конзолата (F12) за да ги видите собраните одговори.";
+  const productList = document.createElement("div");
+  productList.className = "product-list";
+
+  for (let i = 0; i < routine.products.length; i = i + 1) {
+    const product = routine.products[i];
+    if (product) {
+      productList.appendChild(createProductCard(product));
+    }
+  }
+
+  section.appendChild(productList);
+
+  if (routine.missing.length > 0) {
+    const missingNote = document.createElement("p");
+    missingNote.className = "missing-note";
+    missingNote.textContent = `Напомена – недостасува во продавницата: ${routine.missing.join(", ")}`;
+    section.appendChild(missingNote);
+  }
+
+  const disclaimer = document.createElement("p");
+  disclaimer.className = "disclaimer";
+  disclaimer.textContent =
+    "Овој советник дава општи предлози за нега, не медицински совет. За проблеми со кожата, консултирајте дерматолог.";
+  section.appendChild(disclaimer);
 
   const restartButton = document.createElement("button");
   restartButton.type = "button";
   restartButton.className = "btn-primary";
-  restartButton.textContent = "Започни повторно";
+  restartButton.textContent = "Почни одново";
   restartButton.addEventListener("click", () => {
-    start();
+    restartQuiz();
   });
-
-  section.appendChild(heading);
-  section.appendChild(note);
   section.appendChild(restartButton);
+
   app.appendChild(section);
 }
 
