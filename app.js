@@ -1,3 +1,14 @@
+const HERO_PRODUCT_ID = 1;
+const HERO_PRODUCT_IMAGE = "hero-product.png";
+const HERO_PRODUCT_WIDTH = 179;
+const HERO_PRODUCT_HEIGHT = 511;
+const HERO_DECORATIONS = [
+  { src: "hero-lemon.png", className: "hero-fruit hero-fruit-lemon-top", width: 420, height: 372 },
+  { src: "hero-lime.png", className: "hero-fruit hero-fruit-lime-right", width: 420, height: 420 },
+  { src: "hero-lime.png", className: "hero-fruit hero-fruit-lime-left", width: 420, height: 420 },
+  { src: "hero-lemon.png", className: "hero-fruit hero-fruit-lemon-bottom", width: 420, height: 372 }
+];
+
 let answers = {};
 let currentIndex = 0;
 let loadingTimer = null;
@@ -54,7 +65,9 @@ function showCard(nextCard, direction) {
 
   clearExitingCard();
 
-  if (activeCard && activeCard !== nextCard) {
+  const hadActiveCard = Boolean(activeCard && activeCard !== nextCard);
+
+  if (hadActiveCard) {
     exitingCard = activeCard;
     exitingCard.classList.remove("card-active", "card-in", "card-in-back");
     exitingCard.classList.add("card-exiting", outClass);
@@ -65,8 +78,12 @@ function showCard(nextCard, direction) {
   }
 
   nextCard.classList.remove("card-exiting", "card-out", "card-out-back", "card-in", "card-in-back");
-  void nextCard.offsetWidth;
-  nextCard.classList.add("card-active", inClass);
+  if (hadActiveCard && direction !== "none") {
+    void nextCard.offsetWidth;
+    nextCard.classList.add("card-active", inClass);
+  } else {
+    nextCard.classList.add("card-active");
+  }
   activeCard = nextCard;
 
   if (window.scrollY > 40) {
@@ -74,21 +91,127 @@ function showCard(nextCard, direction) {
   }
 }
 
-// Builds the welcome screen card once so it can be shown without delay.
+// Builds the floating PNG product image shown on the sand in the hero screen.
+function createHeroProduct(product) {
+  const link = document.createElement("a");
+  link.className = "hero-product-link";
+  link.href = product.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = product.name;
+  link.setAttribute("aria-label", `${product.name} – Види на puraperla.mk`);
+
+  const bottleWrap = document.createElement("span");
+  bottleWrap.className = "hero-bounce-product";
+
+  const img = document.createElement("img");
+  img.className = "hero-product-png";
+  img.src = HERO_PRODUCT_IMAGE;
+  img.alt = product.name;
+  img.width = HERO_PRODUCT_WIDTH;
+  img.height = HERO_PRODUCT_HEIGHT;
+  img.decoding = "sync";
+  img.fetchPriority = "high";
+  img.addEventListener("error", () => {
+    link.style.display = "none";
+  });
+  bottleWrap.appendChild(img);
+
+  const shadowWrap = document.createElement("span");
+  shadowWrap.className = "hero-bounce-shadow";
+  shadowWrap.setAttribute("aria-hidden", "true");
+
+  const shadow = document.createElement("span");
+  shadow.className = "hero-product-shadow";
+  shadowWrap.appendChild(shadow);
+
+  link.appendChild(bottleWrap);
+  link.appendChild(shadowWrap);
+  return link;
+}
+
+// Builds the decorative circular ring placed behind the hero serum bottle.
+function createHeroRing() {
+  const wrap = document.createElement("span");
+  wrap.className = "hero-bounce-ring";
+  wrap.setAttribute("aria-hidden", "true");
+
+  const ring = document.createElement("span");
+  ring.className = "hero-product-ring";
+  wrap.appendChild(ring);
+  return wrap;
+}
+
+// Builds the decorative lemon and lime images arranged around the hero bottle.
+function createHeroFruits() {
+  const fruits = [];
+
+  for (let i = 0; i < HERO_DECORATIONS.length; i = i + 1) {
+    const item = HERO_DECORATIONS[i];
+    const wrap = document.createElement("span");
+    wrap.className = `hero-bounce-fruit hero-bounce-fruit-${i + 1}`;
+    wrap.setAttribute("aria-hidden", "true");
+
+    const img = document.createElement("img");
+    img.className = item.className;
+    img.src = item.src;
+    img.alt = "";
+    img.width = item.width;
+    img.height = item.height;
+    img.decoding = "sync";
+    img.addEventListener("error", () => {
+      wrap.style.display = "none";
+    });
+
+    wrap.appendChild(img);
+    fruits.push(wrap);
+  }
+
+  return fruits;
+}
+
+// Groups the ring, citrus fruits, and clickable product bottle into one hero scene.
+function createHeroShowcase(product) {
+  const scene = document.createElement("div");
+  scene.className = "hero-product-scene";
+
+  scene.appendChild(createHeroRing());
+
+  const fruits = createHeroFruits();
+  for (let i = 0; i < fruits.length; i = i + 1) {
+    scene.appendChild(fruits[i]);
+  }
+
+  scene.appendChild(createHeroProduct(product));
+  return scene;
+}
+
+// Builds the hero welcome screen once so it can be shown without delay.
 function createWelcomeCard() {
   const section = document.createElement("section");
-  section.className = "card";
+  section.className = "card hero-card";
+
+  const content = document.createElement("div");
+  content.className = "hero-content";
+
+  const textBox = document.createElement("div");
+  textBox.className = "hero-text";
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "hero-eyebrow";
+  eyebrow.textContent = "Pura Perla • Природна козметика";
 
   const heading = document.createElement("h2");
   heading.textContent = "Пронајдете ја вашата рутина за нега";
 
   const intro = document.createElement("p");
+  intro.className = "hero-intro";
   intro.textContent =
-    "Одговорете на неколку кратки прашања за вашата кожа и добијте предлог за рутина со производи од Pura Perla.";
+    "Одговорете на неколку кратки прашања за вашата кожа и добијте предлог за рутина со природни производи од Pura Perla.";
 
   const startButton = document.createElement("button");
   startButton.type = "button";
-  startButton.className = "btn-primary";
+  startButton.className = "btn-primary hero-cta";
   startButton.textContent = "Започни";
 
   startButton.addEventListener("click", () => {
@@ -98,9 +221,21 @@ function createWelcomeCard() {
     showQuestion("forward");
   });
 
-  section.appendChild(heading);
-  section.appendChild(intro);
-  section.appendChild(startButton);
+  textBox.appendChild(eyebrow);
+  textBox.appendChild(heading);
+  textBox.appendChild(intro);
+  textBox.appendChild(startButton);
+  content.appendChild(textBox);
+
+  const featuredProduct = PRODUCTS.find((product) => product.id === HERO_PRODUCT_ID);
+  if (featuredProduct) {
+    const productWrap = document.createElement("div");
+    productWrap.className = "hero-product";
+    productWrap.appendChild(createHeroShowcase(featuredProduct));
+    content.appendChild(productWrap);
+  }
+
+  section.appendChild(content);
   return section;
 }
 
@@ -422,7 +557,7 @@ function createProductCard(product, stepNumber, step) {
     img.className = "product-image";
     img.src = product.image;
     img.alt = product.name;
-    img.loading = "lazy";
+    img.decoding = "async";
     img.addEventListener("error", () => {
       imageWrap.style.display = "none";
     });
@@ -477,9 +612,23 @@ function createProductCard(product, stepNumber, step) {
   return card;
 }
 
+// Preloads product images during the loading screen so the result page renders smoothly.
+function preloadRoutineImages(routine) {
+  const products = routine.products || [];
+
+  for (let i = 0; i < products.length; i = i + 1) {
+    const product = products[i];
+    if (product && product.image) {
+      const img = new Image();
+      img.src = product.image;
+    }
+  }
+}
+
 // Shows a short loading screen before displaying the recommended routine.
 function showLoading(answers) {
   updateProgressBar(100);
+  preloadRoutineImages(getRoutine(answers));
 
   const section = document.createElement("section");
   section.className = "card loading-card temp-card";
@@ -571,4 +720,4 @@ function showResult(answers) {
 }
 
 initQuiz();
-start("forward");
+start("none");

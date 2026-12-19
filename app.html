@@ -7,11 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap">
+  <link rel="preload" as="image" href="hero-sand.jpg" fetchpriority="high">
+  <link rel="preload" as="image" href="hero-product.png" fetchpriority="high">
+  <link rel="preload" as="image" href="hero-lemon.png">
+  <link rel="preload" as="image" href="hero-lime.png">
+  <link rel="preload" as="image" href="logo-puraperla.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="site-header">
-    <h1>Pura Perla – Советник за нега на кожа</h1>
+    <div class="header-brand">
+      <img class="site-logo" src="logo-puraperla.png" alt="Pura Perla" width="601" height="177" decoding="sync">
+      <span class="header-divider" aria-hidden="true"></span>
+      <h1>Советник за нега на кожа</h1>
+    </div>
     <div class="top-progress is-hidden" id="top-progress" aria-hidden="true">
       <div class="top-progress-fill" id="top-progress-fill"></div>
     </div>
