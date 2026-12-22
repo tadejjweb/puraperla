@@ -81,7 +81,7 @@ function showCard(nextCard, direction) {
   }
 }
 
-// Builds the floating PNG product image shown on the sand in the hero screen.
+// Builds the floating PNG product image shown on the Arctic tundra in the hero screen.
 function createHeroProduct(product) {
   const link = document.createElement("a");
   link.className = "hero-product-link";
@@ -115,13 +115,8 @@ function createHeroProduct(product) {
   shadow.className = "hero-product-shadow";
   shadowWrap.appendChild(shadow);
 
-  const tag = document.createElement("span");
-  tag.className = "hero-product-tag";
-  tag.textContent = `${product.name} ↗`;
-
   link.appendChild(bottleWrap);
   link.appendChild(shadowWrap);
-  link.appendChild(tag);
   return link;
 }
 
@@ -634,16 +629,21 @@ function createBouncingLogo() {
 
   for (let i = 0; i < LOGO_LETTERS.length; i = i + 1) {
     const slice = LOGO_LETTERS[i];
+    const slot = document.createElement("span");
+    slot.className = "bouncing-logo-slot";
+    slot.style.animationDelay = `${(i * 0.11).toFixed(2)}s`;
+
     const letter = document.createElement("img");
-    letter.className = "bouncing-logo-layer bouncing-logo-letter";
+    letter.className = "bouncing-logo-layer";
     letter.src = LOGO_IMAGE;
     letter.alt = "";
     letter.width = LOGO_WIDTH;
     letter.height = LOGO_HEIGHT;
     letter.decoding = "sync";
     letter.style.clipPath = `inset(0% ${slice.right}% 35% ${slice.left}%)`;
-    letter.style.animationDelay = `${(i * 0.08).toFixed(2)}s`;
-    wrap.appendChild(letter);
+
+    slot.appendChild(letter);
+    wrap.appendChild(slot);
   }
 
   const subtitle = document.createElement("img");
@@ -658,6 +658,22 @@ function createBouncingLogo() {
   return wrap;
 }
 
+// Builds three animated bouncing dots shown below the loading logo.
+function createLoadingDots() {
+  const wrap = document.createElement("div");
+  wrap.className = "loading-dots";
+  wrap.setAttribute("aria-hidden", "true");
+
+  for (let i = 0; i < 3; i = i + 1) {
+    const dot = document.createElement("span");
+    dot.className = "loading-dot";
+    dot.style.animationDelay = `${(i * 0.16).toFixed(2)}s`;
+    wrap.appendChild(dot);
+  }
+
+  return wrap;
+}
+
 // Shows the bouncing logo overlay when the page opens, then fades it out smoothly.
 function initPageLoader() {
   const loader = document.getElementById("page-loader");
@@ -666,6 +682,7 @@ function initPageLoader() {
   }
 
   loader.appendChild(createBouncingLogo());
+  loader.appendChild(createLoadingDots());
 
   let minTimeDone = false;
   let pageLoaded = document.readyState === "complete";
@@ -686,7 +703,7 @@ function initPageLoader() {
   setTimeout(() => {
     minTimeDone = true;
     hideLoaderIfReady();
-  }, 1350);
+  }, 1900);
 
   if (!pageLoaded) {
     window.addEventListener("load", () => {
@@ -710,6 +727,7 @@ function showLoading(answers) {
   section.className = "card loading-card temp-card";
 
   const logo = createBouncingLogo();
+  const dots = createLoadingDots();
 
   const heading = document.createElement("h2");
   heading.textContent = "Ја подготвуваме вашата рутина...";
@@ -718,6 +736,7 @@ function showLoading(answers) {
   text.textContent = "Ги избираме најсоодветните производи од Pura Perla за вашата кожа.";
 
   section.appendChild(logo);
+  section.appendChild(dots);
   section.appendChild(heading);
   section.appendChild(text);
   stageEl.appendChild(section);
@@ -726,7 +745,7 @@ function showLoading(answers) {
   clearTimeout(loadingTimer);
   loadingTimer = setTimeout(() => {
     showResult(answers);
-  }, 2000);
+  }, 2200);
 }
 
 // Clears saved answers and returns to the welcome screen.
