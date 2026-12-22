@@ -8,16 +8,28 @@ const HERO_DECORATIONS = [
   { src: "hero-lime.png", className: "hero-fruit hero-fruit-lime-left", width: 420, height: 420 },
   { src: "hero-lemon.png", className: "hero-fruit hero-fruit-lemon-bottom", width: 420, height: 372 }
 ];
+const LOGO_IMAGE = "logo-puraperla.png";
+const LOGO_WIDTH = 601;
+const LOGO_HEIGHT = 177;
+const LOGO_LETTERS = [
+  { left: 0, right: 88.69 },
+  { left: 11.31, right: 78.2 },
+  { left: 21.8, right: 68.22 },
+  { left: 31.78, right: 52.08 },
+  { left: 47.92, right: 38.6 },
+  { left: 61.4, right: 31.61 },
+  { left: 68.39, right: 21.3 },
+  { left: 78.7, right: 14.31 },
+  { left: 85.69, right: 0 }
+];
 
 let answers = {};
 let currentIndex = 0;
 let loadingTimer = null;
-let exitTimer = null;
 let stageEl = null;
 let welcomeCard = null;
 let questionCards = [];
 let activeCard = null;
-let exitingCard = null;
 
 // Updates the width and visibility of the top progress bar smoothly.
 function updateProgressBar(percent) {
@@ -39,47 +51,25 @@ function updateProgressBar(percent) {
   }
 }
 
-// Removes an exiting card's animation classes and cleans up temporary cards.
-function clearExitingCard() {
-  clearTimeout(exitTimer);
-  if (!exitingCard) {
-    return;
-  }
-
-  exitingCard.classList.remove("card-exiting", "card-out", "card-out-back");
-  if (exitingCard.classList.contains("temp-card")) {
-    exitingCard.remove();
-  }
-  exitingCard = null;
-}
-
-// Immediately shows the next card while smoothly animating the previous card out.
+// Hides the current card immediately and shows the next card without overlap.
 function showCard(nextCard, direction) {
-  let outClass = "card-out";
   let inClass = "card-in";
 
   if (direction === "back") {
-    outClass = "card-out-back";
     inClass = "card-in-back";
   }
-
-  clearExitingCard();
 
   const hadActiveCard = Boolean(activeCard && activeCard !== nextCard);
 
   if (hadActiveCard) {
-    exitingCard = activeCard;
-    exitingCard.classList.remove("card-active", "card-in", "card-in-back");
-    exitingCard.classList.add("card-exiting", outClass);
-
-    exitTimer = setTimeout(() => {
-      clearExitingCard();
-    }, 200);
+    activeCard.classList.remove("card-active", "card-in", "card-in-back");
+    if (activeCard.classList.contains("temp-card")) {
+      activeCard.remove();
+    }
   }
 
-  nextCard.classList.remove("card-exiting", "card-out", "card-out-back", "card-in", "card-in-back");
+  nextCard.classList.remove("card-in", "card-in-back");
   if (hadActiveCard && direction !== "none") {
-    void nextCard.offsetWidth;
     nextCard.classList.add("card-active", inClass);
   } else {
     nextCard.classList.add("card-active");
@@ -125,8 +115,13 @@ function createHeroProduct(product) {
   shadow.className = "hero-product-shadow";
   shadowWrap.appendChild(shadow);
 
+  const tag = document.createElement("span");
+  tag.className = "hero-product-tag";
+  tag.textContent = `${product.name} ↗`;
+
   link.appendChild(bottleWrap);
   link.appendChild(shadowWrap);
+  link.appendChild(tag);
   return link;
 }
 
@@ -199,9 +194,10 @@ function createWelcomeCard() {
 
   const eyebrow = document.createElement("p");
   eyebrow.className = "hero-eyebrow";
-  eyebrow.textContent = "Pura Perla • Природна козметика";
+  eyebrow.textContent = "Советник за нега на кожа";
 
-  const heading = document.createElement("h2");
+  const heading = document.createElement("h1");
+  heading.className = "hero-title";
   heading.textContent = "Пронајдете ја вашата рутина за нега";
 
   const intro = document.createElement("p");
@@ -212,7 +208,17 @@ function createWelcomeCard() {
   const startButton = document.createElement("button");
   startButton.type = "button";
   startButton.className = "btn-primary hero-cta";
-  startButton.textContent = "Започни";
+
+  const buttonLabel = document.createElement("span");
+  buttonLabel.textContent = "Започни го тестот";
+
+  const buttonArrow = document.createElement("span");
+  buttonArrow.className = "hero-cta-arrow";
+  buttonArrow.setAttribute("aria-hidden", "true");
+  buttonArrow.textContent = "→";
+
+  startButton.appendChild(buttonLabel);
+  startButton.appendChild(buttonArrow);
 
   startButton.addEventListener("click", () => {
     answers = {};
@@ -248,15 +254,10 @@ function createQuestionCard(question, index) {
   progress.className = "progress";
   progress.textContent = `Прашање ${index + 1} од ${QUESTIONS.length}`;
 
-  const groupName = document.createElement("p");
-  groupName.className = "group-name";
-  groupName.textContent = question.group;
-
   const heading = document.createElement("h2");
   heading.textContent = question.text;
 
   section.appendChild(progress);
-  section.appendChild(groupName);
   section.appendChild(heading);
 
   if (question.multiple) {
@@ -625,6 +626,81 @@ function preloadRoutineImages(routine) {
   }
 }
 
+// Builds the animated Pura Perla logo where each letter bounces one by one.
+function createBouncingLogo() {
+  const wrap = document.createElement("div");
+  wrap.className = "bouncing-logo";
+  wrap.setAttribute("aria-hidden", "true");
+
+  for (let i = 0; i < LOGO_LETTERS.length; i = i + 1) {
+    const slice = LOGO_LETTERS[i];
+    const letter = document.createElement("img");
+    letter.className = "bouncing-logo-layer bouncing-logo-letter";
+    letter.src = LOGO_IMAGE;
+    letter.alt = "";
+    letter.width = LOGO_WIDTH;
+    letter.height = LOGO_HEIGHT;
+    letter.decoding = "sync";
+    letter.style.clipPath = `inset(0% ${slice.right}% 35% ${slice.left}%)`;
+    letter.style.animationDelay = `${(i * 0.08).toFixed(2)}s`;
+    wrap.appendChild(letter);
+  }
+
+  const subtitle = document.createElement("img");
+  subtitle.className = "bouncing-logo-layer bouncing-logo-sub";
+  subtitle.src = LOGO_IMAGE;
+  subtitle.alt = "";
+  subtitle.width = LOGO_WIDTH;
+  subtitle.height = LOGO_HEIGHT;
+  subtitle.decoding = "sync";
+  wrap.appendChild(subtitle);
+
+  return wrap;
+}
+
+// Shows the bouncing logo overlay when the page opens, then fades it out smoothly.
+function initPageLoader() {
+  const loader = document.getElementById("page-loader");
+  if (!loader) {
+    return;
+  }
+
+  loader.appendChild(createBouncingLogo());
+
+  let minTimeDone = false;
+  let pageLoaded = document.readyState === "complete";
+  let isHidden = false;
+
+  function hideLoaderIfReady() {
+    if (isHidden || !minTimeDone || !pageLoaded) {
+      return;
+    }
+
+    isHidden = true;
+    loader.classList.add("is-hidden");
+    setTimeout(() => {
+      loader.remove();
+    }, 400);
+  }
+
+  setTimeout(() => {
+    minTimeDone = true;
+    hideLoaderIfReady();
+  }, 1350);
+
+  if (!pageLoaded) {
+    window.addEventListener("load", () => {
+      pageLoaded = true;
+      hideLoaderIfReady();
+    });
+
+    setTimeout(() => {
+      pageLoaded = true;
+      hideLoaderIfReady();
+    }, 2500);
+  }
+}
+
 // Shows a short loading screen before displaying the recommended routine.
 function showLoading(answers) {
   updateProgressBar(100);
@@ -633,13 +709,7 @@ function showLoading(answers) {
   const section = document.createElement("section");
   section.className = "card loading-card temp-card";
 
-  const loadingBar = document.createElement("div");
-  loadingBar.className = "loading-bar";
-  loadingBar.setAttribute("aria-hidden", "true");
-
-  const loadingFill = document.createElement("div");
-  loadingFill.className = "loading-bar-fill";
-  loadingBar.appendChild(loadingFill);
+  const logo = createBouncingLogo();
 
   const heading = document.createElement("h2");
   heading.textContent = "Ја подготвуваме вашата рутина...";
@@ -647,7 +717,7 @@ function showLoading(answers) {
   const text = document.createElement("p");
   text.textContent = "Ги избираме најсоодветните производи од Pura Perla за вашата кожа.";
 
-  section.appendChild(loadingBar);
+  section.appendChild(logo);
   section.appendChild(heading);
   section.appendChild(text);
   stageEl.appendChild(section);
@@ -719,5 +789,29 @@ function showResult(answers) {
   showCard(section, "forward");
 }
 
+// Switches the page between light mode and dark night mode.
+function setTheme(isDark) {
+  document.documentElement.classList.toggle("dark-theme", isDark);
+
+  const toggle = document.getElementById("theme-toggle");
+  if (toggle) {
+    toggle.checked = isDark;
+  }
+}
+
+// Connects the header light/dark slider to switch themes on change.
+function initThemeToggle() {
+  const toggle = document.getElementById("theme-toggle");
+  if (!toggle) {
+    return;
+  }
+
+  toggle.addEventListener("change", () => {
+    setTheme(toggle.checked);
+  });
+}
+
+initPageLoader();
+initThemeToggle();
 initQuiz();
 start("none");
