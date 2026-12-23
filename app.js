@@ -2,12 +2,6 @@ const HERO_PRODUCT_ID = 1;
 const HERO_PRODUCT_IMAGE = "hero-product.png";
 const HERO_PRODUCT_WIDTH = 179;
 const HERO_PRODUCT_HEIGHT = 511;
-const HERO_DECORATIONS = [
-  { src: "hero-lemon.png", className: "hero-fruit hero-fruit-lemon-top", width: 420, height: 372 },
-  { src: "hero-lime.png", className: "hero-fruit hero-fruit-lime-right", width: 420, height: 420 },
-  { src: "hero-lime.png", className: "hero-fruit hero-fruit-lime-left", width: 420, height: 420 },
-  { src: "hero-lemon.png", className: "hero-fruit hero-fruit-lemon-bottom", width: 420, height: 372 }
-];
 const LOGO_IMAGE = "logo-puraperla.png";
 const LOGO_WIDTH = 601;
 const LOGO_HEIGHT = 177;
@@ -92,7 +86,7 @@ function createHeroProduct(product) {
   link.setAttribute("aria-label", `${product.name} – Види на puraperla.mk`);
 
   const bottleWrap = document.createElement("span");
-  bottleWrap.className = "hero-bounce-product";
+  bottleWrap.className = "hero-float-product";
 
   const img = document.createElement("img");
   img.className = "hero-product-png";
@@ -108,7 +102,7 @@ function createHeroProduct(product) {
   bottleWrap.appendChild(img);
 
   const shadowWrap = document.createElement("span");
-  shadowWrap.className = "hero-bounce-shadow";
+  shadowWrap.className = "hero-float-shadow";
   shadowWrap.setAttribute("aria-hidden", "true");
 
   const shadow = document.createElement("span");
@@ -123,7 +117,7 @@ function createHeroProduct(product) {
 // Builds the decorative circular ring placed behind the hero serum bottle.
 function createHeroRing() {
   const wrap = document.createElement("span");
-  wrap.className = "hero-bounce-ring";
+  wrap.className = "hero-float-ring";
   wrap.setAttribute("aria-hidden", "true");
 
   const ring = document.createElement("span");
@@ -132,46 +126,12 @@ function createHeroRing() {
   return wrap;
 }
 
-// Builds the decorative lemon and lime images arranged around the hero bottle.
-function createHeroFruits() {
-  const fruits = [];
-
-  for (let i = 0; i < HERO_DECORATIONS.length; i = i + 1) {
-    const item = HERO_DECORATIONS[i];
-    const wrap = document.createElement("span");
-    wrap.className = `hero-bounce-fruit hero-bounce-fruit-${i + 1}`;
-    wrap.setAttribute("aria-hidden", "true");
-
-    const img = document.createElement("img");
-    img.className = item.className;
-    img.src = item.src;
-    img.alt = "";
-    img.width = item.width;
-    img.height = item.height;
-    img.decoding = "sync";
-    img.addEventListener("error", () => {
-      wrap.style.display = "none";
-    });
-
-    wrap.appendChild(img);
-    fruits.push(wrap);
-  }
-
-  return fruits;
-}
-
-// Groups the ring, citrus fruits, and clickable product bottle into one hero scene.
+// Groups the decorative ring and clickable product bottle into one hero scene.
 function createHeroShowcase(product) {
   const scene = document.createElement("div");
   scene.className = "hero-product-scene";
 
   scene.appendChild(createHeroRing());
-
-  const fruits = createHeroFruits();
-  for (let i = 0; i < fruits.length; i = i + 1) {
-    scene.appendChild(fruits[i]);
-  }
-
   scene.appendChild(createHeroProduct(product));
   return scene;
 }
