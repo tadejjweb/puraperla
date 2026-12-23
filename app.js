@@ -17,15 +17,197 @@ const LOGO_LETTERS = [
   { left: 85.69, right: 0 }
 ];
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const SKIN_PROFILE_LABELS = {
+  skinType: {
+    normal: "Нормална",
+    dry: "Сува",
+    oily: "Масна",
+    combination: "Комбинирана",
+    unsure: "Не е одреден"
+  },
+  sensitivity: {
+    "not-sensitive": "Ниска",
+    sometimes: "Умерена",
+    often: "Висока",
+    very: "Многу висока"
+  },
+  priority: {
+    prevention: "Превенција и здрава кожа",
+    hydration: "Хидратација",
+    "acne-control": "Контрола на акни",
+    "anti-age": "Анти-ејџ нега",
+    brightening: "Изедначување на тенот",
+    calming: "Смирување на кожата"
+  },
+  goal: {
+    hydrated: "Хидратација",
+    "fewer-blemishes": "Помалку неправилности",
+    "less-oily": "Помалку мрсна кожа",
+    smoother: "Помазна и поеластична кожа",
+    "even-tone": "Порамномерен тен",
+    fresher: "Свежина и сјај"
+  },
+  routineTime: {
+    "2-3-min": "2–3 минути",
+    "5-min": "5 минути",
+    "10-min": "10+ минути"
+  }
+};
+
+// Key ingredients and usage timing taken from products.js descriptions.
+const PRODUCT_DETAILS = {
+  1: {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: ["Јојоба масло", "Невен", "Дива ружа", "Витамин Е", "Витамин А", "Лаванда"]
+  },
+  2: {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: ["Арганово масло", "Ноќна јаглика", "Чајно дрво", "Лаванда", "Витамин А и Е"]
+  },
+  3: {
+    usage: { morning: true, evening: false, note: "" },
+    ingredients: ["Витамин Ц (5%)", "SkinWhite Herb", "Витамин Е", "Сквалеин", "Хијалуронска киселина"]
+  },
+  4: {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: ["Витамин Ц", "Витамин Е", "Јојоба масло", "Сквалеин", "Природни аминокиселини"]
+  },
+  14: {
+    usage: { morning: false, evening: true, note: "1–2 пати неделно" },
+    ingredients: ["Зелена глина", "Алое вера гел", "Масло од авокадо", "Бадем", "Рицинус"]
+  },
+  15: {
+    usage: { morning: false, evening: true, note: "1–2 пати неделно" },
+    ingredients: ["Зелена глина", "Камилица", "Авокадо", "Маслиново масло", "Лаванда", "Чајно дрво"]
+  },
+  16: {
+    usage: { morning: false, evening: true, note: "1–2 пати неделно" },
+    ingredients: ["Бела глина (Каолин)", "Масло од авокадо"]
+  },
+  17: {
+    usage: { morning: false, evening: true, note: "1–2 пати неделно" },
+    ingredients: ["Бела глина (Каолин)", "Авокадо", "Маслиново масло", "Камилица", "Лаванда"]
+  },
+  21: {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: ["Активен јаглен", "Чајно дрво", "Растителни масла и путери"]
+  },
+  23: {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: ["Нијацинамид (10%)", "Хијалуронска киселина", "Зелен чај", "Салицил врба"]
+  },
+  24: {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: ["Хијалуронска киселина", "Краставица", "Женшен", "Гинко билоба"]
+  },
+  39: {
+    usage: { morning: false, evening: true, note: "" },
+    ingredients: ["Растителни масла и путери", "Протеин од пченица", "Екстракт од краставица"]
+  }
+};
+
 let answers = {};
 let currentIndex = 0;
 let loadingTimer = null;
+let hasQuizProgress = false;
 let stageEl = null;
 let welcomeCard = null;
 let questionCards = [];
 let activeCard = null;
 
-// Updates the width and visibility of the top progress bar smoothly.
+// Builds a minimalist inline SVG icon without using innerHTML.
+function createSvgIcon(size, shapes) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.9");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  for (let i = 0; i < shapes.length; i = i + 1) {
+    const shape = shapes[i];
+    const node = document.createElementNS(SVG_NS, shape.tag);
+    const keys = Object.keys(shape.attrs);
+    for (let j = 0; j < keys.length; j = j + 1) {
+      node.setAttribute(keys[j], shape.attrs[keys[j]]);
+    }
+    svg.appendChild(node);
+  }
+
+  return svg;
+}
+
+// Returns a small minimalist SVG icon representing a skin type option.
+function createSkinTypeIcon(value) {
+  if (value === "normal") {
+    return createSvgIcon(18, [
+      { tag: "path", attrs: { d: "M6 19C6 11.5 11.5 6 19 6c0 7.5-5.5 13-13 13z" } },
+      { tag: "path", attrs: { d: "M6 19l6.5-6.5" } }
+    ]);
+  }
+  if (value === "dry") {
+    return createSvgIcon(18, [
+      { tag: "path", attrs: { d: "M12 3.5C12 3.5 6 10.2 6 14.5a6 6 0 0 0 12 0C18 10.2 12 3.5 12 3.5z" } },
+      { tag: "path", attrs: { d: "M9.5 15a2.5 2.5 0 0 0 2.5 2.5" } }
+    ]);
+  }
+  if (value === "oily") {
+    return createSvgIcon(18, [
+      { tag: "path", attrs: { d: "M9.8 5C9.8 5 5 10.5 5 14a4.8 4.8 0 0 0 9.6 0C14.6 10.5 9.8 5 9.8 5z" } },
+      { tag: "line", attrs: { x1: "18", y1: "4.5", x2: "18", y2: "8.5" } },
+      { tag: "line", attrs: { x1: "16", y1: "6.5", x2: "20", y2: "6.5" } }
+    ]);
+  }
+  if (value === "combination") {
+    return createSvgIcon(18, [
+      { tag: "circle", attrs: { cx: "12", cy: "12", r: "8" } },
+      { tag: "path", attrs: { d: "M12 4a8 8 0 0 1 0 16z", fill: "currentColor", stroke: "none", opacity: "0.28" } },
+      { tag: "line", attrs: { x1: "12", y1: "4", x2: "12", y2: "20" } }
+    ]);
+  }
+  return createSvgIcon(18, [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "8.5" } },
+    { tag: "path", attrs: { d: "M9.6 9.5a2.4 2.4 0 0 1 4.6 1c0 1.5-2.2 1.9-2.2 3.1" } },
+    { tag: "circle", attrs: { cx: "12", cy: "17", r: "0.75", fill: "currentColor", stroke: "none" } }
+  ]);
+}
+
+// Returns a small SVG checkmark icon shown inside selected answer buttons.
+function createCheckmarkIcon() {
+  return createSvgIcon(13, [
+    { tag: "polyline", attrs: { points: "5 12.5 10 17.5 19 7.5", "stroke-width": "2.6" } }
+  ]);
+}
+
+// Returns a small sun SVG icon for morning usage badges.
+function createSunIcon() {
+  return createSvgIcon(13, [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "4" } },
+    { tag: "line", attrs: { x1: "12", y1: "2.5", x2: "12", y2: "5" } },
+    { tag: "line", attrs: { x1: "12", y1: "19", x2: "12", y2: "21.5" } },
+    { tag: "line", attrs: { x1: "2.5", y1: "12", x2: "5", y2: "12" } },
+    { tag: "line", attrs: { x1: "19", y1: "12", x2: "21.5", y2: "12" } },
+    { tag: "line", attrs: { x1: "5.3", y1: "5.3", x2: "7.1", y2: "7.1" } },
+    { tag: "line", attrs: { x1: "16.9", y1: "16.9", x2: "18.7", y2: "18.7" } },
+    { tag: "line", attrs: { x1: "5.3", y1: "18.7", x2: "7.1", y2: "16.9" } },
+    { tag: "line", attrs: { x1: "16.9", y1: "7.1", x2: "18.7", y2: "5.3" } }
+  ]);
+}
+
+// Returns a small moon SVG icon for evening usage badges.
+function createMoonIcon() {
+  return createSvgIcon(13, [
+    { tag: "path", attrs: { d: "M20.5 13A8.5 8.5 0 1 1 11 3.5a6.8 6.8 0 0 0 9.5 9.5z" } }
+  ]);
+}
+
+// Updates the top progress bar smoothly using GPU-accelerated scaling.
 function updateProgressBar(percent) {
   const bar = document.getElementById("top-progress");
   const fill = document.getElementById("top-progress-fill");
@@ -36,16 +218,14 @@ function updateProgressBar(percent) {
 
   if (percent <= 0) {
     bar.classList.add("is-hidden");
-    fill.style.width = "0%";
+    fill.style.transform = "scaleX(0)";
   } else {
     bar.classList.remove("is-hidden");
-    requestAnimationFrame(() => {
-      fill.style.width = `${percent}%`;
-    });
+    fill.style.transform = `scaleX(${percent / 100})`;
   }
 }
 
-// Hides the current card immediately and shows the next card without overlap.
+// Hides the current card immediately so cards never overlap, then slides in the next card.
 function showCard(nextCard, direction) {
   let inClass = "card-in";
 
@@ -70,8 +250,8 @@ function showCard(nextCard, direction) {
   }
   activeCard = nextCard;
 
-  if (window.scrollY > 40) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  if (window.scrollY > 0) {
+    window.scrollTo(0, 0);
   }
 }
 
@@ -178,7 +358,10 @@ function createWelcomeCard() {
   startButton.addEventListener("click", () => {
     answers = {};
     currentIndex = 0;
-    resetQuestionCards();
+    if (hasQuizProgress) {
+      resetQuestionCards();
+      hasQuizProgress = false;
+    }
     showQuestion("forward");
   });
 
@@ -232,8 +415,26 @@ function createQuestionCard(question, index) {
     const option = question.options[i];
     const optionButton = document.createElement("button");
     optionButton.type = "button";
-    optionButton.className = "btn-option";
-    optionButton.textContent = option.label;
+    optionButton.className = question.multiple ? "btn-option btn-option-multi" : "btn-option";
+
+    if (question.id === "skinType") {
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "option-icon";
+      iconWrap.setAttribute("aria-hidden", "true");
+      iconWrap.appendChild(createSkinTypeIcon(option.value));
+      optionButton.appendChild(iconWrap);
+    }
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "option-label";
+    labelSpan.textContent = option.label;
+    optionButton.appendChild(labelSpan);
+
+    const checkWrap = document.createElement("span");
+    checkWrap.className = "option-check";
+    checkWrap.setAttribute("aria-hidden", "true");
+    checkWrap.appendChild(createCheckmarkIcon());
+    optionButton.appendChild(checkWrap);
 
     optionButton.addEventListener("click", () => {
       handleOptionClick(question, option.value, optionButton, errorEl);
@@ -322,6 +523,8 @@ function showQuestion(direction) {
 
 // Saves a single-choice answer or toggles a multiple-choice answer.
 function handleOptionClick(question, value, button, errorEl) {
+  hasQuizProgress = true;
+
   if (question.multiple) {
     const selected = answers[question.id] || [];
 
@@ -500,8 +703,213 @@ function sortRoutineProducts(products) {
     .sort((a, b) => getProductStep(a).order - getProductStep(b).order);
 }
 
-// Builds one numbered product card with image, step label, reason, name, collection, price, stock status, and shop link.
-function createProductCard(product, stepNumber, step) {
+// Formats a numeric price with a thousands comma separator (e.g. 1750 -> "1,750").
+function formatPrice(amount) {
+  return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// Calculates the total orientation price of all products in the routine.
+function calculateRoutineTotal(products) {
+  let total = 0;
+  for (let i = 0; i < products.length; i = i + 1) {
+    total = total + (Number(products[i].price) || 0);
+  }
+  return total;
+}
+
+// Returns the Macedonian label rows for the customer's skin profile table.
+function getSkinProfileRows(answers, productCount) {
+  const skinType = SKIN_PROFILE_LABELS.skinType[answers.skinType] || "Не е наведено";
+  const sensitivity = SKIN_PROFILE_LABELS.sensitivity[answers.sensitivity] || "Не е наведено";
+  const mainGoal =
+    SKIN_PROFILE_LABELS.priority[answers.priority] ||
+    SKIN_PROFILE_LABELS.goal[answers.goal] ||
+    "Основна нега";
+  const routineTime = SKIN_PROFILE_LABELS.routineTime[answers.routineTime] || "2–3 минути";
+
+  return [
+    { category: "Тип на кожа", result: skinType },
+    { category: "Чувствителност", result: sensitivity },
+    { category: "Главна цел", result: mainGoal },
+    { category: "Времетраење", result: routineTime },
+    { category: "Препорачани производи", result: String(productCount) }
+  ];
+}
+
+// Builds the "Вашиот профил на кожа" summary table shown above the products.
+function createSkinProfileSection(answers, productCount) {
+  const box = document.createElement("div");
+  box.className = "profile-section";
+
+  const title = document.createElement("h3");
+  title.textContent = "Вашиот профил на кожа";
+  box.appendChild(title);
+
+  const table = document.createElement("table");
+  table.className = "profile-table";
+
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+
+  const catHead = document.createElement("th");
+  catHead.scope = "col";
+  catHead.textContent = "Категорија";
+
+  const resHead = document.createElement("th");
+  resHead.scope = "col";
+  resHead.textContent = "Резултат";
+
+  headRow.appendChild(catHead);
+  headRow.appendChild(resHead);
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  const rows = getSkinProfileRows(answers, productCount);
+
+  for (let i = 0; i < rows.length; i = i + 1) {
+    const tr = document.createElement("tr");
+
+    const tdCategory = document.createElement("td");
+    tdCategory.textContent = rows[i].category;
+
+    const tdResult = document.createElement("td");
+    tdResult.textContent = rows[i].result;
+
+    tr.appendChild(tdCategory);
+    tr.appendChild(tdResult);
+    tbody.appendChild(tr);
+  }
+
+  table.appendChild(tbody);
+  box.appendChild(table);
+  return box;
+}
+
+// Returns the usage schedule and key ingredients for a product from products.js facts.
+function getProductDetails(product) {
+  if (PRODUCT_DETAILS[product.id]) {
+    return PRODUCT_DETAILS[product.id];
+  }
+
+  return {
+    usage: { morning: true, evening: true, note: "" },
+    ingredients: []
+  };
+}
+
+// Returns a personalized Macedonian explanation of why the product was recommended.
+function getProductRecommendationReason(product, answers) {
+  const skinType = answers.skinType;
+  const problems = answers.problems || [];
+  const isSensitive = answers.sensitivity === "often" || answers.sensitivity === "very";
+
+  if (product.id === 1) {
+    if (skinType === "dry") {
+      return "Одбран за вашата сува кожа: маслен серум со брза апсорпција кој ја храни кожата, помага во одржување на балансот и го враќа здравиот сјај.";
+    }
+    if (skinType === "normal") {
+      return "Одбран за вашата нормална кожа: брзо се впива без да ги затвора порите и ја ревитализира кожата со витамини и растителни масла.";
+    }
+    return "Маслен серум со брза апсорпција кој ја храни и ревитализира кожата без да ги затвора порите.";
+  }
+
+  if (product.id === 2) {
+    return "Погоден за масна и проблематична кожа: брзо се впива, ја храни кожата и помага во нега при склоност кон акни и флеки.";
+  }
+
+  if (product.id === 3) {
+    if (problems.includes("pigment-spots") || problems.includes("acne-marks")) {
+      return "Одбран за вашиот фокус на дамки и тен: стабилниот витамин Ц и растителните екстракти помагаат за поизедначен тен и сјаен изглед.";
+    }
+    return "Освежувачки серум со стабилна форма на витамин Ц и хијалуронска киселина за сјајна кожа и поизедначен тен.";
+  }
+
+  if (product.id === 4) {
+    if (isSensitive) {
+      return "Формулиран со стабилна форма на витамин Ц погодна и за чувствителна кожа — помага за изедначување на тенот, видливо избледување на дамки и нежна хидратација.";
+    }
+    return "Помага во баланс на тонусот, изедначување на тенот и нежна хидратација со јојоба масло и сквалеин.";
+  }
+
+  if (product.id === 14) {
+    return "Длабински ја чисти кожата со зелена глина за намалување на нечистотии, митесери и акни, додека алое вера и маслата ја потхрануваат.";
+  }
+
+  if (product.id === 15) {
+    return "Пилинг со зелена глина за масна и комбинирана кожа: нежно ги чисти порите и помага при митесери, акни и флеки.";
+  }
+
+  if (product.id === 16) {
+    return "Нежна маска со бела глина за сува и чувствителна кожа: длабински ги чисти порите додека маслото од авокадо ја потхранува кожата.";
+  }
+
+  if (product.id === 17) {
+    return "Пилинг со бела глина (каолин) за сува и нормална кожа: ги чисти порите, ја измазнува кожата, а камилицата и лавандата ја смируваат.";
+  }
+
+  if (product.id === 21) {
+    return "Неабразивен длабински чистач со активен јаглен и чајно дрво — помага во регулација на себумот кај масна и проблематична кожа.";
+  }
+
+  if (product.id === 23) {
+    return "Хијалуронска крема со 10% нијацинамид за масна, проблематична или чувствителна кожа — помага во баланс на себумот и заштита на кожата.";
+  }
+
+  if (product.id === 24) {
+    if (skinType === "dry" || answers.afterWash === "tight") {
+      return "Идеална за сува кожа и чувство на затегнатост: хијалуронската киселина врзува влага и ја одржува кожата хидрирана и еластична во текот на денот.";
+    }
+    if (isSensitive) {
+      return "Погодна за чувствителна кожа: обезбедува долготрајна хидратација, свеж изглед и мекост во текот на целиот ден.";
+    }
+    return "Завршна хидратантна крема со хијалуронска киселина и растителни екстракти која ја задржува влагата и еластичноста на кожата.";
+  }
+
+  if (product.id === 39) {
+    return "Прв чекор за темелно чистење: лесно ја растопува шминката и нечистотиите, оставајќи ја кожата мека и хидрирана.";
+  }
+
+  return getProductStep(product).reason;
+}
+
+// Builds the morning/evening usage indicator badges for a product card.
+function createUsageBadges(usage) {
+  const wrap = document.createElement("div");
+  wrap.className = "usage-badges";
+
+  if (usage.morning) {
+    const morningBadge = document.createElement("span");
+    morningBadge.className = "usage-badge usage-badge-morning";
+    morningBadge.appendChild(createSunIcon());
+    const text = document.createElement("span");
+    text.textContent = "Наутро";
+    morningBadge.appendChild(text);
+    wrap.appendChild(morningBadge);
+  }
+
+  if (usage.evening) {
+    const eveningBadge = document.createElement("span");
+    eveningBadge.className = "usage-badge usage-badge-evening";
+    eveningBadge.appendChild(createMoonIcon());
+    const text = document.createElement("span");
+    text.textContent = "Навечер";
+    eveningBadge.appendChild(text);
+    wrap.appendChild(eveningBadge);
+  }
+
+  if (usage.note) {
+    const noteBadge = document.createElement("span");
+    noteBadge.className = "usage-badge";
+    noteBadge.textContent = usage.note;
+    wrap.appendChild(noteBadge);
+  }
+
+  return wrap;
+}
+
+// Builds one numbered product card with usage badges, explanation, key ingredients, price, and purchase CTA.
+function createProductCard(product, stepNumber, step, answers) {
   const card = document.createElement("article");
   card.className = "product-card";
 
@@ -525,15 +933,18 @@ function createProductCard(product, stepNumber, step) {
   const body = document.createElement("div");
   body.className = "product-body";
 
+  const details = getProductDetails(product);
+
+  const metaRow = document.createElement("div");
+  metaRow.className = "product-meta-row";
+
   const stepBadge = document.createElement("p");
   stepBadge.className = "step-badge";
   stepBadge.textContent = `Чекор ${stepNumber} • ${step.label}`;
-  body.appendChild(stepBadge);
+  metaRow.appendChild(stepBadge);
 
-  const stepReason = document.createElement("p");
-  stepReason.className = "step-reason";
-  stepReason.textContent = step.reason;
-  body.appendChild(stepReason);
+  metaRow.appendChild(createUsageBadges(details.usage));
+  body.appendChild(metaRow);
 
   const name = document.createElement("h3");
   name.textContent = product.name;
@@ -544,9 +955,47 @@ function createProductCard(product, stepNumber, step) {
   collection.textContent = `Колекција: ${product.collection}`;
   body.appendChild(collection);
 
+  const whyBox = document.createElement("div");
+  whyBox.className = "product-why";
+
+  const whyLabel = document.createElement("p");
+  whyLabel.className = "product-why-label";
+  whyLabel.textContent = "Зошто е препорачан";
+
+  const whyText = document.createElement("p");
+  whyText.className = "product-why-text";
+  whyText.textContent = getProductRecommendationReason(product, answers);
+
+  whyBox.appendChild(whyLabel);
+  whyBox.appendChild(whyText);
+  body.appendChild(whyBox);
+
+  if (details.ingredients.length > 0) {
+    const ingBox = document.createElement("div");
+    ingBox.className = "product-ingredients";
+
+    const ingLabel = document.createElement("p");
+    ingLabel.className = "product-ingredients-label";
+    ingLabel.textContent = "Клучни состојки";
+    ingBox.appendChild(ingLabel);
+
+    const ingList = document.createElement("div");
+    ingList.className = "ingredient-list";
+
+    for (let i = 0; i < details.ingredients.length; i = i + 1) {
+      const tag = document.createElement("span");
+      tag.className = "ingredient-tag";
+      tag.textContent = details.ingredients[i];
+      ingList.appendChild(tag);
+    }
+
+    ingBox.appendChild(ingList);
+    body.appendChild(ingBox);
+  }
+
   const price = document.createElement("p");
   price.className = "product-price";
-  price.textContent = `Ориентациона цена: ${product.price} ден`;
+  price.textContent = `Ориентациона цена: ${formatPrice(product.price)} ден.`;
   body.appendChild(price);
 
   if (!product.inStock) {
@@ -557,15 +1006,142 @@ function createProductCard(product, stepNumber, step) {
   }
 
   const link = document.createElement("a");
-  link.className = "product-link";
+  link.className = product.inStock ? "product-link" : "product-link product-link-muted";
   link.href = product.url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = "Види на puraperla.mk";
+  link.textContent = product.inStock ? "Купи на puraperla.mk →" : "Види на puraperla.mk →";
   body.appendChild(link);
 
   card.appendChild(body);
   return card;
+}
+
+// Builds the total orientation price summary card below the product list.
+function createRoutineTotalBox(orderedProducts) {
+  const total = calculateRoutineTotal(orderedProducts);
+  const count = orderedProducts.length;
+  const countWord = count === 1 ? "производ" : "производи";
+
+  const box = document.createElement("div");
+  box.className = "routine-total";
+
+  const row = document.createElement("div");
+  row.className = "routine-total-row";
+
+  const label = document.createElement("span");
+  label.className = "routine-total-label";
+  label.textContent = "Вкупна ориентациона цена";
+
+  const value = document.createElement("span");
+  value.className = "routine-total-value";
+  value.textContent = `${formatPrice(total)} ден.`;
+
+  row.appendChild(label);
+  row.appendChild(value);
+  box.appendChild(row);
+
+  const note = document.createElement("p");
+  note.className = "routine-total-note";
+  note.textContent = `Вкупно за ${count} ${countWord} според прикажаните ориентациони цени. Тековните цени проверете ги на puraperla.mk.`;
+  box.appendChild(note);
+
+  return box;
+}
+
+// Formats the recommended routine as plain text for downloading to the user's device.
+function buildRoutineText(answers, orderedProducts, missing) {
+  const lines = [];
+  lines.push("PURA PERLA – ВАШАТА ПРЕДЛОЖЕНА РУТИНА");
+  lines.push("=====================================");
+  lines.push("");
+  lines.push("Вашиот профил на кожа:");
+
+  const profileRows = getSkinProfileRows(answers, orderedProducts.length);
+  for (let i = 0; i < profileRows.length; i = i + 1) {
+    lines.push(`- ${profileRows[i].category}: ${profileRows[i].result}`);
+  }
+
+  lines.push("");
+  lines.push("Препорачани производи:");
+
+  for (let i = 0; i < orderedProducts.length; i = i + 1) {
+    const product = orderedProducts[i];
+    const step = getProductStep(product);
+    const details = getProductDetails(product);
+    const timingParts = [];
+
+    if (details.usage.morning) {
+      timingParts.push("Наутро");
+    }
+    if (details.usage.evening) {
+      timingParts.push("Навечер");
+    }
+    if (details.usage.note) {
+      timingParts.push(details.usage.note);
+    }
+
+    lines.push("");
+    lines.push(`${i + 1}. ${product.name} (${step.label})`);
+    lines.push(`   Употреба: ${timingParts.join(", ")}`);
+    lines.push(`   Зошто е препорачан: ${getProductRecommendationReason(product, answers)}`);
+    if (details.ingredients.length > 0) {
+      lines.push(`   Клучни состојки: ${details.ingredients.join(", ")}`);
+    }
+    lines.push(`   Ориентациона цена: ${formatPrice(product.price)} ден.`);
+    lines.push(`   Линк: ${product.url}`);
+  }
+
+  const total = calculateRoutineTotal(orderedProducts);
+  lines.push("");
+  lines.push(`Вкупна ориентациона цена: ${formatPrice(total)} ден.`);
+
+  if (missing.length > 0) {
+    lines.push(`Напомена – недостасува во продавницата: ${missing.join(", ")}`);
+  }
+
+  lines.push("");
+  lines.push(
+    "Овој советник дава општи предлози за нега, не медицински совет. За проблеми со кожата, консултирајте дерматолог."
+  );
+
+  return lines.join("\n");
+}
+
+// Downloads the recommended routine as a local .txt file without storing user answers.
+function saveRoutineFile(answers, orderedProducts, missing, feedbackEl) {
+  const content = buildRoutineText(answers, orderedProducts, missing);
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "pura-perla-rutina.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+
+  if (feedbackEl) {
+    feedbackEl.textContent = "Рутината е зачувана како датотека (pura-perla-rutina.txt).";
+  }
+}
+
+// Returns to the questionnaire while keeping existing selections so the user can edit answers.
+function editAnswers() {
+  clearTimeout(loadingTimer);
+
+  if (answers.skinType === "normal") {
+    const skinTypeIndex = QUESTIONS.findIndex((question) => question.id === "skinType");
+    currentIndex = skinTypeIndex >= 0 ? skinTypeIndex : 0;
+  } else {
+    currentIndex = 0;
+  }
+
+  showQuestion("back");
 }
 
 // Preloads product images during the loading screen so the result page renders smoothly.
@@ -713,14 +1289,18 @@ function restartQuiz() {
   clearTimeout(loadingTimer);
   answers = {};
   currentIndex = 0;
-  resetQuestionCards();
+  if (hasQuizProgress) {
+    resetQuestionCards();
+    hasQuizProgress = false;
+  }
   start("back");
 }
 
-// Shows the recommended routine, missing items note, disclaimer, and Start again button.
+// Shows the skin profile, recommended routine, total price, disclaimer, and action buttons.
 function showResult(answers) {
   updateProgressBar(100);
   const routine = getRoutine(answers);
+  const orderedProducts = sortRoutineProducts(routine.products);
 
   const section = document.createElement("section");
   section.className = "card result-card temp-card";
@@ -729,18 +1309,19 @@ function showResult(answers) {
   heading.textContent = "Вашата предложена рутина";
   section.appendChild(heading);
 
+  section.appendChild(createSkinProfileSection(answers, orderedProducts.length));
+
   const productList = document.createElement("div");
   productList.className = "product-list";
-
-  const orderedProducts = sortRoutineProducts(routine.products);
 
   for (let i = 0; i < orderedProducts.length; i = i + 1) {
     const product = orderedProducts[i];
     const step = getProductStep(product);
-    productList.appendChild(createProductCard(product, i + 1, step));
+    productList.appendChild(createProductCard(product, i + 1, step, answers));
   }
 
   section.appendChild(productList);
+  section.appendChild(createRoutineTotalBox(orderedProducts));
 
   if (routine.missing.length > 0) {
     const missingNote = document.createElement("p");
@@ -755,9 +1336,46 @@ function showResult(answers) {
     "Овој советник дава општи предлози за нега, не медицински совет. За проблеми со кожата, консултирајте дерматолог.";
   section.appendChild(disclaimer);
 
+  const actions = document.createElement("div");
+  actions.className = "result-actions";
+
+  const feedbackEl = document.createElement("p");
+  feedbackEl.className = "save-feedback";
+  feedbackEl.setAttribute("aria-live", "polite");
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.className = "btn-primary";
+  saveButton.textContent = "Зачувај ја рутината";
+  saveButton.addEventListener("click", () => {
+    saveRoutineFile(answers, orderedProducts, routine.missing, feedbackEl);
+  });
+
+  const pdfButton = document.createElement("button");
+  pdfButton.type = "button";
+  pdfButton.className = "btn-secondary";
+  pdfButton.textContent = "Преземи PDF";
+  pdfButton.addEventListener("click", () => {
+    window.print();
+  });
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.className = "btn-secondary";
+  editButton.textContent = "Промени ги одговорите";
+  editButton.addEventListener("click", () => {
+    editAnswers();
+  });
+
+  actions.appendChild(saveButton);
+  actions.appendChild(pdfButton);
+  actions.appendChild(editButton);
+  section.appendChild(actions);
+  section.appendChild(feedbackEl);
+
   const restartButton = document.createElement("button");
   restartButton.type = "button";
-  restartButton.className = "btn-primary";
+  restartButton.className = "btn-text-link";
   restartButton.textContent = "Почни одново";
   restartButton.addEventListener("click", () => {
     restartQuiz();
