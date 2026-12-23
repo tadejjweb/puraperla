@@ -1,7 +1,27 @@
-const HERO_PRODUCT_ID = 1;
-const HERO_PRODUCT_IMAGE = "hero-product.png";
-const HERO_PRODUCT_WIDTH = 179;
-const HERO_PRODUCT_HEIGHT = 511;
+const HERO_PRODUCTS = [
+  {
+    id: 24,
+    src: "hero-product.png",
+    width: 175,
+    height: 823,
+    linkClass: "hero-product-link hero-product-primary",
+    imageClass: "hero-product-png hero-product-png-primary"
+  },
+  {
+    id: 14,
+    src: "hero-product-2.png",
+    width: 573,
+    height: 771,
+    linkClass: "hero-product-link hero-product-secondary",
+    imageClass: "hero-product-png hero-product-png-secondary"
+  }
+];
+const HERO_DECORATIONS = [
+  { src: "hero-coconut-half.png", className: "hero-coconut hero-coconut-half-top", width: 420, height: 405 },
+  { src: "hero-coconut-whole.png", className: "hero-coconut hero-coconut-whole-right", width: 416, height: 420 },
+  { src: "hero-coconut-whole.png", className: "hero-coconut hero-coconut-whole-left", width: 416, height: 420 },
+  { src: "hero-coconut-half.png", className: "hero-coconut hero-coconut-half-bottom", width: 420, height: 405 }
+];
 const LOGO_IMAGE = "logo-puraperla.png";
 const LOGO_WIDTH = 601;
 const LOGO_HEIGHT = 177;
@@ -255,10 +275,10 @@ function showCard(nextCard, direction) {
   }
 }
 
-// Builds the floating PNG product image shown on the Arctic tundra in the hero screen.
-function createHeroProduct(product) {
+// Builds one floating PNG product image shown on the Arctic tundra in the hero screen.
+function createHeroProduct(heroItem, product) {
   const link = document.createElement("a");
-  link.className = "hero-product-link";
+  link.className = heroItem.linkClass;
   link.href = product.url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -269,11 +289,11 @@ function createHeroProduct(product) {
   bottleWrap.className = "hero-float-product";
 
   const img = document.createElement("img");
-  img.className = "hero-product-png";
-  img.src = HERO_PRODUCT_IMAGE;
+  img.className = heroItem.imageClass;
+  img.src = heroItem.src;
   img.alt = product.name;
-  img.width = HERO_PRODUCT_WIDTH;
-  img.height = HERO_PRODUCT_HEIGHT;
+  img.width = heroItem.width;
+  img.height = heroItem.height;
   img.decoding = "sync";
   img.fetchPriority = "high";
   img.addEventListener("error", () => {
@@ -306,13 +326,54 @@ function createHeroRing() {
   return wrap;
 }
 
-// Groups the decorative ring and clickable product bottle into one hero scene.
-function createHeroShowcase(product) {
+// Builds the decorative coconut images arranged around the hero bottle.
+function createHeroCoconuts() {
+  const coconuts = [];
+
+  for (let i = 0; i < HERO_DECORATIONS.length; i = i + 1) {
+    const item = HERO_DECORATIONS[i];
+    const wrap = document.createElement("span");
+    wrap.className = `hero-float-coconut hero-float-coconut-${i + 1}`;
+    wrap.setAttribute("aria-hidden", "true");
+
+    const img = document.createElement("img");
+    img.className = item.className;
+    img.src = item.src;
+    img.alt = "";
+    img.width = item.width;
+    img.height = item.height;
+    img.decoding = "sync";
+    img.addEventListener("error", () => {
+      wrap.style.display = "none";
+    });
+
+    wrap.appendChild(img);
+    coconuts.push(wrap);
+  }
+
+  return coconuts;
+}
+
+// Groups the decorative ring, coconuts, and clickable hero products into one scene.
+function createHeroShowcase(heroEntries) {
   const scene = document.createElement("div");
   scene.className = "hero-product-scene";
 
   scene.appendChild(createHeroRing());
-  scene.appendChild(createHeroProduct(product));
+
+  const coconuts = createHeroCoconuts();
+  for (let i = 0; i < coconuts.length; i = i + 1) {
+    scene.appendChild(coconuts[i]);
+  }
+
+  const pair = document.createElement("div");
+  pair.className = "hero-products-pair";
+
+  for (let i = 0; i < heroEntries.length; i = i + 1) {
+    pair.appendChild(createHeroProduct(heroEntries[i].item, heroEntries[i].product));
+  }
+
+  scene.appendChild(pair);
   return scene;
 }
 
@@ -371,11 +432,19 @@ function createWelcomeCard() {
   textBox.appendChild(startButton);
   content.appendChild(textBox);
 
-  const featuredProduct = PRODUCTS.find((product) => product.id === HERO_PRODUCT_ID);
-  if (featuredProduct) {
+  const heroEntries = [];
+  for (let i = 0; i < HERO_PRODUCTS.length; i = i + 1) {
+    const item = HERO_PRODUCTS[i];
+    const product = PRODUCTS.find((entry) => entry.id === item.id);
+    if (product) {
+      heroEntries.push({ item: item, product: product });
+    }
+  }
+
+  if (heroEntries.length > 0) {
     const productWrap = document.createElement("div");
     productWrap.className = "hero-product";
-    productWrap.appendChild(createHeroShowcase(featuredProduct));
+    productWrap.appendChild(createHeroShowcase(heroEntries));
     content.appendChild(productWrap);
   }
 
@@ -1296,6 +1365,92 @@ function restartQuiz() {
   start("back");
 }
 
+// Shows a confirmation dialog before clearing answers and restarting the quiz.
+function showRestartConfirm() {
+  if (document.getElementById("confirm-dialog")) {
+    return;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.id = "confirm-dialog";
+  overlay.className = "confirm-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "confirm-title");
+
+  const box = document.createElement("div");
+  box.className = "confirm-box";
+
+  const title = document.createElement("h3");
+  title.id = "confirm-title";
+  title.textContent = "Почни одново?";
+
+  const text = document.createElement("p");
+  text.className = "confirm-text";
+  text.textContent =
+    "Вашите одговори и предложената рутина ќе бидат избришани. Дали сакате да започнете одново?";
+
+  const actions = document.createElement("div");
+  actions.className = "confirm-actions";
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.className = "btn-secondary";
+  cancelButton.textContent = "Откажи";
+
+  const confirmButton = document.createElement("button");
+  confirmButton.type = "button";
+  confirmButton.className = "btn-primary";
+  confirmButton.textContent = "Почни одново";
+
+  function handleKeyDown(event) {
+    if (event.key === "Escape") {
+      closeDialog();
+    }
+  }
+
+  function closeDialog() {
+    document.removeEventListener("keydown", handleKeyDown);
+    overlay.remove();
+  }
+
+  cancelButton.addEventListener("click", () => {
+    closeDialog();
+  });
+
+  confirmButton.addEventListener("click", () => {
+    closeDialog();
+    restartQuiz();
+  });
+
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) {
+      closeDialog();
+    }
+  });
+
+  actions.appendChild(cancelButton);
+  actions.appendChild(confirmButton);
+  box.appendChild(title);
+  box.appendChild(text);
+  box.appendChild(actions);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+
+  document.addEventListener("keydown", handleKeyDown);
+  cancelButton.focus();
+}
+
+// Returns to the welcome screen when the header logo is clicked.
+function goHome() {
+  clearTimeout(loadingTimer);
+  if (activeCard === welcomeCard) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  start("back");
+}
+
 // Shows the skin profile, recommended routine, total price, disclaimer, and action buttons.
 function showResult(answers) {
   updateProgressBar(100);
@@ -1378,7 +1533,7 @@ function showResult(answers) {
   restartButton.className = "btn-text-link";
   restartButton.textContent = "Почни одново";
   restartButton.addEventListener("click", () => {
-    restartQuiz();
+    showRestartConfirm();
   });
   section.appendChild(restartButton);
 
@@ -1408,7 +1563,20 @@ function initThemeToggle() {
   });
 }
 
+// Connects the header logo button so clicking it returns to the welcome screen.
+function initLogoHome() {
+  const logoButton = document.getElementById("logo-home-button");
+  if (!logoButton) {
+    return;
+  }
+
+  logoButton.addEventListener("click", () => {
+    goHome();
+  });
+}
+
 initPageLoader();
 initThemeToggle();
+initLogoHome();
 initQuiz();
 start("none");

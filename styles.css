@@ -139,6 +139,31 @@ button {
   min-width: 0;
 }
 
+.logo-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.logo-button:hover {
+  opacity: 0.82;
+}
+
+.logo-button:active {
+  transform: scale(0.98);
+}
+
+.logo-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
 .site-logo {
   display: block;
   height: 30px;
@@ -517,6 +542,25 @@ button {
   }
 }
 
+@keyframes heroFloatCoconut {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  28% {
+    transform: translateY(-16px);
+  }
+  48% {
+    transform: translateY(3px);
+  }
+  64% {
+    transform: translateY(-7px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+}
+
 .hero-product-scene {
   position: relative;
   display: inline-flex;
@@ -553,17 +597,94 @@ button {
   );
   box-shadow: 0 0 38px rgba(226, 240, 252, 0.55);
   pointer-events: none;
-  transition: transform 0.75s cubic-bezier(0.45, 0, 0.35, 1.48), border-color 0.35s ease;
+  transition: border-color 0.35s ease;
 }
 
-.hero-product-scene:has(.hero-product-link:hover) .hero-product-ring {
-  transform: translate(-50%, -48%) scale(0.88);
-  border-color: rgba(48, 56, 62, 0.48);
+.hero-float-coconut {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+  will-change: transform;
+  animation: heroFloatCoconut 3.6s ease-in-out infinite;
+}
+
+.hero-float-coconut-1 {
+  animation-duration: 3.2s;
+  animation-delay: -0.4s;
+}
+
+.hero-float-coconut-2 {
+  animation-duration: 3.7s;
+  animation-delay: -1.3s;
+}
+
+.hero-float-coconut-3 {
+  animation-duration: 3.4s;
+  animation-delay: -2.1s;
+}
+
+.hero-float-coconut-4 {
+  animation-duration: 4s;
+  animation-delay: -0.9s;
+}
+
+.hero-coconut {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 10px 14px rgba(26, 48, 72, 0.22));
+}
+
+.hero-coconut-half-top {
+  width: 62px;
+  aspect-ratio: 420 / 405;
+  top: 20px;
+  left: 10px;
+  opacity: 0.92;
+  filter: blur(1px) drop-shadow(0 8px 12px rgba(26, 48, 72, 0.18));
+  transform: translate(0, 0) rotate(-16deg) scale(1);
+}
+
+.hero-coconut-whole-right {
+  width: 64px;
+  aspect-ratio: 416 / 420;
+  top: 44px;
+  right: 8px;
+  transform: translate(0, 0) rotate(18deg) scale(1);
+}
+
+.hero-coconut-whole-left {
+  width: 50px;
+  aspect-ratio: 416 / 420;
+  bottom: 58px;
+  left: 16px;
+  opacity: 0.9;
+  filter: blur(1.1px) drop-shadow(0 8px 12px rgba(26, 48, 72, 0.18));
+  transform: translate(0, 0) rotate(-24deg) scale(1);
+}
+
+.hero-coconut-half-bottom {
+  width: 76px;
+  aspect-ratio: 420 / 405;
+  bottom: 34px;
+  right: 4px;
+  transform: translate(0, 0) rotate(18deg) scale(1);
+}
+
+.hero-products-pair {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
 }
 
 .hero-product-link {
   position: relative;
-  z-index: 3;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -577,16 +698,28 @@ button {
   animation: heroFloatProduct 4.5s ease-in-out infinite;
 }
 
+.hero-product-secondary .hero-float-product {
+  animation-delay: -1.4s;
+}
+
 .hero-product-png {
   display: block;
   width: auto;
   max-width: 100%;
-  height: 232px;
-  aspect-ratio: 179 / 511;
   object-fit: contain;
   transform: translateY(0);
   filter: drop-shadow(0 18px 22px rgba(26, 48, 72, 0.24));
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.65s ease-in-out;
+}
+
+.hero-product-png-primary {
+  height: 224px;
+  aspect-ratio: 175 / 823;
+}
+
+.hero-product-png-secondary {
+  height: 124px;
+  aspect-ratio: 573 / 771;
 }
 
 .hero-product-link:hover .hero-product-png {
@@ -596,15 +729,19 @@ button {
 
 .hero-float-shadow {
   display: block;
-  margin-top: -12px;
+  margin-top: -10px;
   will-change: transform, opacity;
   animation: heroFloatShadow 4.5s ease-in-out infinite;
 }
 
+.hero-product-secondary .hero-float-shadow {
+  animation-delay: -1.4s;
+}
+
 .hero-product-shadow {
   display: block;
-  width: 130px;
-  height: 22px;
+  width: 78px;
+  height: 18px;
   border-radius: 50%;
   transform: scale(1);
   background: radial-gradient(
@@ -614,6 +751,11 @@ button {
     rgba(28, 52, 78, 0) 76%
   );
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease-in-out;
+}
+
+.hero-product-secondary .hero-product-shadow {
+  width: 94px;
+  height: 18px;
 }
 
 .hero-product-link:hover .hero-product-shadow {
@@ -1290,6 +1432,67 @@ button {
   outline-offset: 2px;
 }
 
+/* Restart confirmation dialog */
+@keyframes dialogFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(15, 28, 42, 0.52);
+  backdrop-filter: blur(4px);
+}
+
+.confirm-box {
+  width: 100%;
+  max-width: 390px;
+  padding: 24px 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(24, 46, 68, 0.22);
+  animation: dialogFadeIn 0.18s ease-out;
+}
+
+.confirm-box h3 {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.confirm-text {
+  margin: 0 0 20px;
+  font-size: 0.94rem;
+  color: var(--text-muted);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.confirm-actions .btn-primary,
+.confirm-actions .btn-secondary {
+  flex: 1;
+  font-size: 0.94rem;
+  padding: 12px 10px;
+}
+
 .site-footer {
   padding: 16px;
   text-align: center;
@@ -1378,8 +1581,16 @@ html.dark-theme .hero-product-ring {
   box-shadow: 0 0 42px rgba(185, 198, 208, 0.16);
 }
 
-html.dark-theme .hero-product-scene:has(.hero-product-link:hover) .hero-product-ring {
-  border-color: rgba(209, 220, 228, 0.56);
+html.dark-theme .hero-coconut {
+  filter: brightness(0.95) drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+}
+
+html.dark-theme .hero-coconut-half-top {
+  filter: blur(1px) brightness(0.92) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.48));
+}
+
+html.dark-theme .hero-coconut-whole-left {
+  filter: blur(1.1px) brightness(0.92) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.48));
 }
 
 html.dark-theme .hero-product-png {
@@ -1440,6 +1651,14 @@ html.dark-theme .card .missing-note {
 html.dark-theme .site-footer {
   background-color: rgba(11, 19, 29, 0.68);
   border-top-color: rgba(185, 198, 208, 0.18);
+}
+
+html.dark-theme .confirm-overlay {
+  background-color: rgba(4, 10, 18, 0.72);
+}
+
+html.dark-theme .confirm-box {
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
 }
 
 @media (min-width: 600px) {
@@ -1550,17 +1769,54 @@ html.dark-theme .site-footer {
     height: 326px;
   }
 
-  .hero-product-png {
-    height: 375px;
+  .hero-coconut-half-top {
+    width: 88px;
+    top: 26px;
+    left: 12px;
+  }
+
+  .hero-coconut-whole-right {
+    width: 90px;
+    top: 64px;
+    right: 8px;
+  }
+
+  .hero-coconut-whole-left {
+    width: 72px;
+    bottom: 78px;
+    left: 18px;
+  }
+
+  .hero-coconut-half-bottom {
+    width: 112px;
+    bottom: 42px;
+    right: 4px;
+  }
+
+  .hero-products-pair {
+    gap: 14px;
+  }
+
+  .hero-product-png-primary {
+    height: 360px;
+  }
+
+  .hero-product-png-secondary {
+    height: 184px;
   }
 
   .hero-float-shadow {
-    margin-top: -14px;
+    margin-top: -12px;
   }
 
   .hero-product-shadow {
-    width: 175px;
-    height: 26px;
+    width: 108px;
+    height: 22px;
+  }
+
+  .hero-product-secondary .hero-product-shadow {
+    width: 136px;
+    height: 22px;
   }
 }
 
@@ -1571,7 +1827,8 @@ html.dark-theme .site-footer {
   .hero-cta:hover .hero-cta-arrow,
   .hero-cta:focus-visible .hero-cta-arrow,
   .card-in,
-  .card-in-back {
+  .card-in-back,
+  .confirm-box {
     animation: none;
   }
 }
@@ -1588,6 +1845,7 @@ html.dark-theme .site-footer {
   .site-header,
   .site-footer,
   .page-loader,
+  .confirm-overlay,
   .result-actions,
   .save-feedback,
   .btn-text-link {
